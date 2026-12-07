@@ -189,3 +189,32 @@ def test_priporocilo_po_stanju_igre(api, db):
     body = response.json()
     assert body["game_state"] == "behind" and body["source"] == "rules"
     assert api.get(f"/analyses/{analysis_id}/recommendation").json()["game_state"] == "even"
+
+
+def test_nacrt_igre_koncane_analize(api, db):
+    from app.models.champion import Champion
+
+    db.merge(Champion(id=222, slug="Jinx", name="Jinx", classes=["Marksman"]))
+    db.merge(Champion(id=254, slug="Vi", name="Vi", classes=["Fighter"], engage=3, cc=2))
+    analysis_id = start(api).json()["id"]
+
+    response = api.get(f"/analyses/{analysis_id}/plan")
+
+    assert response.status_code == 200
+    plan = response.json()
+    assert [p["key"] for p in plan["phases"]] == ["lane", "mid", "late"]
+    assert all(2 <= len(p["points"]) <= 3 for p in plan["phases"])
+    lane = plan["phases"][0]["points"]
+    assert lane[0]["kind"] == "wave"
+    assert any(p["kind"] == "jungle" and "Vi" in p["text"] for p in lane)
+    assert plan["team_window"]["key"] in {"early", "even", "late"}
+
+
+def test_nacrt_igre_analize_brez_tekme_ni_mogoc(api):
+    analysis_id = start(api, "Miha#EUNE").json()["id"]
+
+    assert api.get(f"/analyses/{analysis_id}/plan").status_code == 409
+
+
+def test_nacrt_igre_neobstojece_analize(api):
+    assert api.get(f"/analyses/{uuid.uuid4()}/plan").status_code == 404
