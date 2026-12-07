@@ -12,7 +12,12 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
 from app.analysis.guest_limit import GUEST_DAILY_LIMIT
-from app.analysis.pipeline import build_matchup, default_recommender, recommend_build
+from app.analysis.pipeline import (
+    build_game_plan_for,
+    build_matchup,
+    default_recommender,
+    recommend_build,
+)
 from app.api.deps import (
     CurrentUser,
     DbSession,
@@ -193,6 +198,14 @@ def get_matchup(
         return build_matchup(db, analysis, opponent_id=opponent)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@router.get("/{analysis_id}/plan")
+def get_game_plan(analysis_id: ExistingAnalysisId, db: DbSession) -> dict[str, Any]:
+    analysis = db.get_one(LiveAnalysis, analysis_id)
+    if analysis.status != AnalysisStatus.COMPLETED or not analysis.participants:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Analiza še ni končana ali nima tekme.")
+    return build_game_plan_for(db, analysis)
 
 
 # Končna stanja: po njih se tok zapre.

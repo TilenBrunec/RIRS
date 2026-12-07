@@ -11,11 +11,12 @@ from app.analysis.enemy_comp import build_enemy_comp
 from app.analysis.progress import ProgressNotifier, no_notify
 from app.matchup.card import build_matchup_card
 from app.matchup.power import phase_strength
-from app.matchup.roles import role_distribution
+from app.matchup.roles import SMITE_ID, role_distribution
 from app.ml.build_ranker import load_active_build_ranker
 from app.models.champion import Champion
 from app.models.item import Item
 from app.models.live_analysis import AnalysisStatus, LiveAnalysis
+from app.plan.phases import build_game_plan
 from app.profiling.archetypes import classify, load_active_archetypes
 from app.profiling.baselines import load_baselines
 from app.profiling.style import build_style_profile
@@ -60,6 +61,31 @@ def build_matchup(session: Session, analysis: LiveAnalysis, opponent_id: int | N
         champions,
         role_distribution(session),
         opponent_id=opponent_id,
+        phases=phase_strength(session),
+    )
+
+
+def build_game_plan_for(session: Session, analysis: LiveAnalysis) -> dict:
+    target_team = next((p["team_id"] for p in analysis.participants if p["is_target"]), None)
+    ids = [p["champion_id"] for p in analysis.participants]
+    champions = {c.id: c for c in session.scalars(select(Champion).where(Champion.id.in_(ids)))}
+    allies, enemies, jungler = [], [], None
+    for p in analysis.participants:
+        champion = champions.get(p["champion_id"])
+        if champion is None:
+            continue
+        if p["team_id"] == target_team:
+            allies.append(champion)
+            continue
+        enemies.append(champion)
+        if SMITE_ID in (p.get("spell1_id"), p.get("spell2_id")):
+            jungler = champion
+    return build_game_plan(
+        allies,
+        enemies,
+        jungler,
+        analysis.matchup,
+        analysis.enemy_comp,
         phases=phase_strength(session),
     )
 
