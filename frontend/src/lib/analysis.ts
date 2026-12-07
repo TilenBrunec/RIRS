@@ -242,6 +242,54 @@ export function fetchRecommendation(analysisId: string, state: GameState): Promi
   );
 }
 
+export type GamePlanPhaseKey = "lane" | "mid" | "late";
+
+export type GamePlanPointKind =
+  | "wave"
+  | "jungle"
+  | "spike"
+  | "trade"
+  | "vision"
+  | "objective"
+  | "farm"
+  | "group"
+  | "position";
+
+export type GamePlanPoint = { kind: GamePlanPointKind; text: string; reason: string | null };
+
+export type GamePlanPhase = {
+  key: GamePlanPhaseKey;
+  label: string;
+  minutes: string;
+  points: GamePlanPoint[];
+};
+
+export type TeamWindow = { key: "early" | "even" | "late"; label: string; reason: string };
+
+export type GamePlan = { team_window: TeamWindow; phases: GamePlanPhase[] };
+
+export const POINT_KIND_LABEL: Record<GamePlanPointKind, string> = {
+  wave: "Val",
+  jungle: "Jungler",
+  spike: "Okno moči",
+  trade: "Menjave",
+  vision: "Vid",
+  objective: "Objektiv",
+  farm: "Farmanje",
+  group: "Ekipa",
+  position: "Pozicija",
+};
+
+export const PHASE_ORDER: GamePlanPhaseKey[] = ["lane", "mid", "late"];
+
+export function sortPhases(phases: GamePlanPhase[]): GamePlanPhase[] {
+  return [...phases].sort((a, b) => PHASE_ORDER.indexOf(a.key) - PHASE_ORDER.indexOf(b.key));
+}
+
+export function fetchGamePlan(analysisId: string): Promise<GamePlan> {
+  return apiGet<GamePlan>(`/analyses/${encodeURIComponent(analysisId)}/plan`);
+}
+
 export function itemIconUrl(version: string, itemId: number): string {
   return `https://ddragon.leagueoflegends.com/cdn/${version}/img/item/${itemId}.png`;
 }

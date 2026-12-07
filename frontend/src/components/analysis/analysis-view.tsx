@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { BuildPanel } from "@/components/analysis/build-panel";
 import { EnemyCompPanel } from "@/components/analysis/enemy-comp-panel";
+import { GamePlanPanel } from "@/components/analysis/game-plan-panel";
 import { MatchupPanel } from "@/components/analysis/matchup-panel";
 import { StartError } from "@/components/analysis/start-error";
 import { StylePanel } from "@/components/analysis/style-panel";
@@ -213,6 +214,10 @@ export function AnalysisView({ id }: { id: string }) {
           participants={analysis.participants}
           version={version}
         />
+      )}
+
+      {analysis.status === "completed" && analysis.participants.length > 0 && (
+        <GamePlanPanel analysisId={analysis.id} />
       )}
 
       {analysis.status === "completed" && analysis.style && (
