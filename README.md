@@ -119,6 +119,12 @@ iz njegovega SHAP prispevka. Če aktivnega modela ni ali ima šampion v učnih p
 tekem, se uporabijo pravila v `backend/app/recommend/rules.py` (priporočilo je označeno z
 "Priporočilo na podlagi pravil").
 
+**Načrt igre po fazah (US-08):** `GET /analyses/{id}/plan` za končano analizo vrne tri dele
+(linijska faza, sredina, pozna igra) z 2–3 točkami: upravljanje vala iz matchup kartice, opozorilo
+o gankih nasprotnega junglerja, objektivi glede na okno moči ekipe (zgodnja/pozna igra iz razredov
+šampionov in zbranih tekem) ter pozicioniranje glede na grožnje nasprotne sestave. Načrt se
+izračuna ob zahtevi in se ne shranjuje (ADR-0009); na strani analize je panel *Načrt igre*.
+
 Učenje modela iz zbranih tekem (glej zbiralnik spodaj):
 
 ```bash
@@ -230,6 +236,31 @@ morajo uspeti pred združitvijo.
 
 Šampione in predmete iz Data Dragon uvozi `start-render.sh` ob vsakem zagonu (uvoz je
 idempotenten), zato lupina na Render ni potrebna.
+
+## Agentno programiranje
+
+Projekt je pripravljen za delo s kodirnim agentom **Claude Code** (Anthropic). Agent v
+repozitoriju najde navodila, kontekst, ponovljive postopke, povratne informacije in MCP.
+
+**Zagon:** namesti Claude Code (`npm install -g @anthropic-ai/claude-code`), v korenu
+repozitorija poženi `claude` (ali razširitev za VS Code). Ob prvem zagonu potrdi MCP strežnike iz
+`.mcp.json`. Za GitHub MCP pred zagonom nastavi okoljsko spremenljivko
+`GITHUB_PERSONAL_ACCESS_TOKEN` (fine-grained žeton z dostopom do tega repozitorija); stanje
+strežnikov preveriš z `/mcp`.
+
+| Datoteka | Namen |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | glavna navodila: ukazi, struktura, dokumentacija, konvencije, prepovedani deli, pravilo lint + testi pred oddajo |
+| [`CLAUDE.md`](CLAUDE.md) | uvozi `AGENTS.md` (`@AGENTS.md`) za Claude Code |
+| [`.mcp.json`](.mcp.json) | MCP strežnika `github` (issues, PR, CI; žeton iz okolja) in `playwright` (preverjanje UI) |
+| `.claude/settings.json` | dovoljenja: prepovedano branje `.env`/ključev, `rm -rf`, `git push --force`, `git reset --hard`; potrditev za migracije in workflowe; hook za formatiranje |
+| [`.claude/hooks/format.mjs`](.claude/hooks/format.mjs) | po vsakem urejanju `ruff format` + `ruff check --fix` (Python) oz. `eslint --fix` (TS); napake vrne agentu |
+| [`.claude/skills/specifikacijski-tok/`](.claude/skills/specifikacijski-tok/SKILL.md) | nova uporabniška zgodba: spec → plan → tasks → implementacija (s predlogami) |
+| [`.claude/skills/nova-api-koncna-tocka/`](.claude/skills/nova-api-koncna-tocka/SKILL.md) | nova končna točka FastAPI s testi |
+| [`.claude/skills/nov-panel-analize/`](.claude/skills/nov-panel-analize/SKILL.md) | nov panel na strani analize (slog, tipi, Vitest) |
+| [`.claude/skills/pisanje-adr/`](.claude/skills/pisanje-adr/SKILL.md) | nov ADR po predlogi |
+| [`docs/specs/`](docs/specs/) | specifikacije funkcionalnosti (`001-nacrt-igre-po-fazah`: spec, plan, tasks) |
+| [`docs/adr/`](docs/adr/) | arhitekturne odločitve (ADR-0001 do ADR-0009) |
 
 ## Razvojni proces
 

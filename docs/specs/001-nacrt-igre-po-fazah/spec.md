@@ -1,6 +1,6 @@
 # 001 – Načrt igre po fazah (US-08)
 
-**Status:** pregledano
+**Status:** implementirano
 **Uporabniška zgodba:** US-08, F08
 **Vloga:** Igralec (deluje tudi za gosta, ker analiza aktivne tekme ne zahteva prijave)
 

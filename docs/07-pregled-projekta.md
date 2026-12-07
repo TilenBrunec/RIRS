@@ -21,6 +21,10 @@ z bazo PostgreSQL: 338 uspešnih) in linterja (Ruff, ESLint – brez napak).
 Izven MVP so delno narejeni še **F15** (seznam *Moje analize* z brisanjem) in del **F14** (uvoz
 patcha prek ukazne vrstice). F08–F13 niso implementirani, kar je skladno z obsegom MVP.
 
+**Nadgradnja (agentno programiranje):** implementiran je **F08 – Načrt igre po fazah** (US-08) po
+specifikacijskem toku v [`docs/specs/001-nacrt-igre-po-fazah/`](specs/001-nacrt-igre-po-fazah/)
+(`GET /analyses/{id}/plan`, panel *Načrt igre*, ADR-0009).
+
 ## Ali implementacija zadošča uporabniškim zgodbam
 
 Pregledanih je 5 uporabniških zgodb MVP (US-01 do US-05); za popolnost sta dodani še US-06 in US-07.

@@ -84,6 +84,7 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
   izhod modulov. Logika je v čistih funkcijah (brez baze) v `app/<domena>/`, routa samo bere
   iz baze in kliče funkcijo. Napake za uporabnika so slovenske (`HTTPException(..., "Analiza ne obstaja.")`).
 - Novih komentarjev in docstringov v kodi ne dodajaj; imena funkcij naj povedo dovolj.
+- Dolge f-nize (> 100 znakov) razbij v vmesno spremenljivko; `ruff format` jih ne skrajša sam (E501).
 - Testi: `tests/test_<modul>.py` za čiste funkcije, `tests/db/test_<x>_api.py` za API.
   Imena testov so slovenski stavki: `def test_ob_zaostanku_drzi_val_pri_stolpu():`.
 - TypeScript: komponente `PascalCase` v datotekah `kebab-case.tsx`, tipi in klici API v
@@ -109,6 +110,8 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
 - Hook `PostToolUse` (`.claude/hooks/format.mjs`) po vsakem urejanju samodejno požene
   `ruff format` + `ruff check --fix` za `.py` oziroma `eslint --fix` za `.ts/.tsx` datoteke.
 - Žetoni (Riot, GitHub) se nikoli ne zapišejo v repozitorij; MCP jih bere iz okolja.
+- `.claude/settings.json` ureja samo uporabnik (agent si ne sme sam spreminjati dovoljenj);
+  predlog spremembe zapiši v opis PR.
 
 ## MCP (`.mcp.json`)
 
