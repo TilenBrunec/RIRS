@@ -257,13 +257,14 @@ strežnikov preveriš z `/mcp`.
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | glavna navodila: ukazi, struktura, dokumentacija, konvencije, prepovedani deli, pravilo lint + testi pred oddajo |
 | [`CLAUDE.md`](CLAUDE.md) | uvozi `AGENTS.md` (`@AGENTS.md`) za Claude Code |
-| [`.mcp.json`](.mcp.json) | MCP strežnika `github` (issues, PR, CI; žeton iz okolja) in `playwright` (preverjanje UI) |
+| [`.mcp.json`](.mcp.json) | MCP strežniki `github` (issues, PR, CI; žeton iz okolja), `playwright` (preverjanje UI) in `rift-help` (lasten strežnik aplikacije, poverilnice agenta iz okolja) |
 | `.claude/settings.json` | dovoljenja: prepovedano branje `.env`/ključev, `rm -rf`, `git push --force`, `git reset --hard`; potrditev za migracije in workflowe; hook za formatiranje |
 | [`.claude/hooks/format.mjs`](.claude/hooks/format.mjs) | po vsakem urejanju `ruff format` + `ruff check --fix` (Python) oz. `eslint --fix` (TS); napake vrne agentu |
 | [`.claude/skills/specifikacijski-tok/`](.claude/skills/specifikacijski-tok/SKILL.md) | nova uporabniška zgodba: spec → plan → tasks → implementacija (s predlogami) |
 | [`.claude/skills/nova-api-koncna-tocka/`](.claude/skills/nova-api-koncna-tocka/SKILL.md) | nova končna točka FastAPI s testi |
 | [`.claude/skills/nov-panel-analize/`](.claude/skills/nov-panel-analize/SKILL.md) | nov panel na strani analize (slog, tipi, Vitest) |
 | [`.claude/skills/pisanje-adr/`](.claude/skills/pisanje-adr/SKILL.md) | nov ADR po predlogi |
+| [`mcp-server/`](mcp-server/README.md) | lasten MCP strežnik `rift-help`: agent prek njega uporablja aplikacijo (analiza, načrt igre, build, raven razlage) |
 | [`docs/specs/`](docs/specs/) | specifikacije funkcionalnosti (`001-nacrt-igre-po-fazah`: spec, plan, tasks) |
 | [`docs/adr/`](docs/adr/) | arhitekturne odločitve (ADR-0001 do ADR-0009) |
 

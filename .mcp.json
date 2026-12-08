@@ -10,7 +10,27 @@
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"]
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless"
+      ]
+    },
+    "rift-help": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--directory",
+        "mcp-server",
+        "rift-mcp"
+      ],
+      "env": {
+        "RIFT_API_URL": "${RIFT_API_URL:-http://localhost:8989}",
+        "RIFT_AGENT_EMAIL": "${RIFT_AGENT_EMAIL}",
+        "RIFT_AGENT_PASSWORD": "${RIFT_AGENT_PASSWORD}"
+      }
     }
   }
 }
