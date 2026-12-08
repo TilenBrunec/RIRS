@@ -168,6 +168,14 @@ def test_proti_zdravljenju_standardna_varianta_kupi_anti_heal():
     assert "Soraka" in anti_heal["reason"] and "Aatrox" in anti_heal["reason"]
 
 
+def test_predmet_proti_zdravljenju_je_oznacen_kot_situacijski():
+    standard = recommend(JINX)["variants"][0]
+
+    [anti_heal] = [i for i in standard["items"] if i["name"] == "Mortal Reminder"]
+    assert anti_heal["situational"] == "healing"
+    assert all(i.get("situational") != "healing" for i in standard["items"] if i is not anti_heal)
+
+
 def test_fizicni_strelec_ne_dobi_predmetov_z_magijo():
     magic_only = {i.id for i in ITEMS if "spell_damage" in i.tags and "damage" not in i.tags}
 

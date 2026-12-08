@@ -71,7 +71,15 @@ describe("klici API analize", () => {
   it("fetchRecommendation pošlje stanje igre in zakodira ID", async () => {
     const fetchMock = stubFetch();
     await fetchRecommendation("a/b", "behind");
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/analyses\/a%2Fb\/recommendation\?state=behind$/);
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /\/analyses\/a%2Fb\/recommendation\?state=behind&level=intermediate$/,
+    );
+  });
+
+  it("fetchRecommendation pošlje raven razlage (US-13)", async () => {
+    const fetchMock = stubFetch();
+    await fetchRecommendation("abc-1", "even", "beginner");
+    expect(fetchMock.mock.calls[0][0]).toMatch(/recommendation\?state=even&level=beginner$/);
   });
 });
 

@@ -91,7 +91,8 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
   `src/lib/analysis.ts`, import prek `@/`. Paneli uporabljajo `Panel` iz `components/ui/panel`
   in Tailwind razrede teme (`text-primary`, `text-on-surface-variant`, `border-outline/40` ...).
 - Git: veja `feat/…`, `fix/…`, `docs/…`; commit `feat: opis (#issue)`, `fix: …`, `docs: …`,
-  `test: …`; spremembe v `main` samo prek PR.
+  `test: …`; spremembe v `main` samo prek PR. Lokalni `main` lahko sledi `upstream`
+  (izvorni repozitorij), zato ga posodobi z `git fetch origin && git merge --ff-only origin/main`.
 
 ## Česa ne smeš spreminjati brez izrecne potrditve uporabnika
 
@@ -116,7 +117,8 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
 ## MCP (`.mcp.json`)
 
 - `github` – issues, PR in pregled CI; žeton iz okoljske spremenljivke `GITHUB_PERSONAL_ACCESS_TOKEN`.
-- `playwright` – preverjanje UI v brskalniku (`http://localhost:3000`).
+- `playwright` – preverjanje UI v brskalniku (`http://localhost:3000`); posnetke shrani v
+  `.playwright-mcp/` (v `.gitignore`), za dokumentacijo jih kopiraj v `docs/specs/NNN-*/slike/`.
 
 ## Skilli (`.claude/skills/`)
 

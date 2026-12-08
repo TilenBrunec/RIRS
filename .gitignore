@@ -58,3 +58,6 @@ frontend/AGENTS.md
 backend/coverage.xml
 backend/htmlcov/
 .coverage
+
+# Playwright MCP (posnetki in dnevniki)
+.playwright-mcp/

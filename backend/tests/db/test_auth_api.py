@@ -146,3 +146,37 @@ def test_sesta_registracija_v_uri_je_zavrnjena(api):
 
     assert response.status_code == 429
     assert response.json()["detail"].startswith("Preveč registracij")
+
+
+def auth(api):
+    register(api)
+    token = login(api).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_raven_razlage_je_privzeto_srednja(api):
+    headers = auth(api)
+
+    assert api.get("/auth/me", headers=headers).json()["explanation_level"] == "intermediate"
+
+
+def test_raven_razlage_se_shrani_v_profil(api):
+    headers = auth(api)
+
+    response = api.patch("/auth/me", json={"explanation_level": "beginner"}, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["explanation_level"] == "beginner"
+    assert api.get("/auth/me", headers=headers).json()["explanation_level"] == "beginner"
+
+
+def test_neznana_raven_razlage_je_zavrnjena(api):
+    headers = auth(api)
+
+    response = api.patch("/auth/me", json={"explanation_level": "strokovnjak"}, headers=headers)
+
+    assert response.status_code == 422
+
+
+def test_raven_razlage_lahko_spremeni_samo_prijavljen_uporabnik(api):
+    assert api.patch("/auth/me", json={"explanation_level": "advanced"}).status_code == 401

@@ -352,9 +352,8 @@ class _Context:
         return {key for key, counter_tags in self.counter_tags.items() if tags & counter_tags}
 
     def reason(self, parts: dict[str, float], item: Item | None = None) -> str:
-        situational = {k: v for k, v in parts.items() if k not in BASE_PARTS and v > 0}
-        if situational:
-            category = max(situational, key=lambda k: (situational[k], k))
+        category = situational_category(parts)
+        if category:
             kind, _, key = category.partition(":")
             if kind == "counter":
                 return COUNTERS[key].reason.format(champions=self._names(self.threats[key]))
@@ -438,6 +437,15 @@ class RuleBasedRecommender:
 
 
 BASE_PARTS = frozenset({"offense", "popularity"})
+
+
+def situational_category(parts: dict[str, float]) -> str | None:
+    situational = {k: v for k, v in parts.items() if k not in BASE_PARTS and v > 0}
+    if not situational:
+        return None
+    return max(situational, key=lambda k: (situational[k], k))
+
+
 ALL_PROFILES = (MARKSMAN, MAGE, ASSASSIN, MAGIC_ASSASSIN, FIGHTER, MAGIC_FIGHTER, TANK, SUPPORT)
 
 
@@ -544,6 +552,9 @@ def _item_out(context: _Context, pick: _Pick) -> dict[str, Any]:
         "name": pick.item.name,
         "reason": context.reason(pick.parts, pick.item),
     }
+    category = situational_category(pick.parts)
+    if category:
+        out["situational"] = category.partition(":")[2]
     stats = context.build_stats
     if stats is not None and pick.item.id in stats.item_minutes:
         out["typical_minute"] = round(stats.item_minutes[pick.item.id])

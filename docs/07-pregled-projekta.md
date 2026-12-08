@@ -24,6 +24,8 @@ patcha prek ukazne vrstice). F08–F13 niso implementirani, kar je skladno z obs
 **Nadgradnja (agentno programiranje):** implementiran je **F08 – Načrt igre po fazah** (US-08) po
 specifikacijskem toku v [`docs/specs/001-nacrt-igre-po-fazah/`](specs/001-nacrt-igre-po-fazah/)
 (`GET /analyses/{id}/plan`, panel *Načrt igre*, ADR-0009).
+Nato še **F13 – Raven razlage** (US-13) v [`docs/specs/002-raven-razlage/`](specs/002-raven-razlage/)
+(`PATCH /auth/me`, `?level=` pri priporočilu, izbira na `/profil`).
 
 ## Ali implementacija zadošča uporabniškim zgodbam
 
