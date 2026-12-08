@@ -218,3 +218,50 @@ def test_nacrt_igre_analize_brez_tekme_ni_mogoc(api):
 
 def test_nacrt_igre_neobstojece_analize(api):
     assert api.get(f"/analyses/{uuid.uuid4()}/plan").status_code == 404
+
+
+def _seed_rules_build(db):
+    from app.models.champion import Champion
+    from app.models.item import Item
+
+    db.merge(Champion(id=222, slug="Jinx", name="Jinx", classes=["Marksman"]))
+    for item_id, tags in enumerate(
+        (["damage", "critical_strike"], ["damage", "armor_pen"], ["armor", "health"], ["damage"]),
+        start=3000,
+    ):
+        db.merge(Item(id=item_id, name=f"Predmet {item_id}", cost=3000, tags=tags, completed=True))
+
+
+def test_raven_zacetnik_vrne_eno_varianto_brez_stevilk(api, db):
+    _seed_rules_build(db)
+    analysis_id = start(api).json()["id"]
+
+    response = api.get(
+        f"/analyses/{analysis_id}/recommendation", params={"level": "beginner", "state": "behind"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["explanation_level"] == "beginner" and body["game_state"] == "behind"
+    assert len(body["variants"]) == 1
+    assert not any(ch.isdigit() for item in body["variants"][0]["items"] for ch in item["reason"])
+
+
+def test_raven_napreden_vrne_vse_variante(api, db):
+    _seed_rules_build(db)
+    analysis_id = start(api).json()["id"]
+    url = f"/analyses/{analysis_id}/recommendation"
+
+    advanced = api.get(url, params={"level": "advanced"}).json()
+    intermediate = api.get(url).json()
+
+    assert advanced["explanation_level"] == "advanced"
+    assert len(advanced["variants"]) == len(intermediate["variants"])
+
+
+def test_neznana_raven_pri_priporocilu_je_zavrnjena(api):
+    analysis_id = start(api).json()["id"]
+
+    response = api.get(f"/analyses/{analysis_id}/recommendation", params={"level": "x"})
+
+    assert response.status_code == 422

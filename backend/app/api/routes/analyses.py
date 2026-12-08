@@ -29,7 +29,9 @@ from app.api.deps import (
 )
 from app.api.schemas import RiotIdInput
 from app.models.live_analysis import AnalysisStatus, LiveAnalysis
+from app.models.user import ExplanationLevel
 from app.recommend.base import GameState
+from app.recommend.explanation import adapt_recommendation
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
 
@@ -173,6 +175,10 @@ def get_recommendation(
     analysis_id: ExistingAnalysisId,
     db: DbSession,
     state: Annotated[GameState, Query(description="Stanje igre: ahead, even ali behind")] = "even",
+    level: Annotated[
+        ExplanationLevel,
+        Query(description="Raven razlage: beginner, intermediate ali advanced"),
+    ] = ExplanationLevel.INTERMEDIATE,
 ) -> dict[str, Any]:
     """Priporočilo builda, prilagojeno stanju igre, ki ga izbere igralec."""
     analysis = db.get_one(LiveAnalysis, analysis_id)
@@ -181,7 +187,7 @@ def get_recommendation(
     result = recommend_build(db, analysis, default_recommender(db), game_state=state)
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Priporočila ni mogoče sestaviti.")
-    return result
+    return adapt_recommendation(result, level)
 
 
 @router.get("/{analysis_id}/matchup")

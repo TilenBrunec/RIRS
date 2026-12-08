@@ -19,7 +19,7 @@ from app.core.security import (
     token_lifetime,
     verify_password,
 )
-from app.models.user import User, UserRole
+from app.models.user import ExplanationLevel, User, UserRole
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -58,6 +58,11 @@ class UserOut(BaseModel):
     id: int
     email: str
     role: UserRole
+    explanation_level: ExplanationLevel
+
+
+class SettingsUpdate(BaseModel):
+    explanation_level: ExplanationLevel
 
 
 class TokenOut(BaseModel):
@@ -169,4 +174,12 @@ def logout(
 
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
+    return user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(body: SettingsUpdate, user: CurrentUser, db: DbSession) -> User:
+    user.explanation_level = body.explanation_level
+    db.commit()
+    db.refresh(user)
     return user
