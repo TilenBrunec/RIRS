@@ -25,12 +25,15 @@ const absolute = path.resolve(root, filePath);
 const relative = path.relative(root, absolute).split(path.sep).join("/");
 const backend = path.join(root, "backend");
 const frontend = path.join(root, "frontend");
+const mcpServer = path.join(root, "mcp-server");
 const problems = [];
 
-if (relative.startsWith("backend/") && relative.endsWith(".py")) {
-  const target = path.relative(backend, absolute);
-  run("uv", ["run", "ruff", "format", target], backend);
-  const check = run("uv", ["run", "ruff", "check", "--fix", target], backend);
+for (const project of [backend, mcpServer]) {
+  const prefix = `${path.basename(project)}/`;
+  if (!relative.startsWith(prefix) || !relative.endsWith(".py")) continue;
+  const target = path.relative(project, absolute);
+  run("uv", ["run", "ruff", "format", target], project);
+  const check = run("uv", ["run", "ruff", "check", "--fix", target], project);
   if (check.code !== 0) problems.push(check.output);
 }
 

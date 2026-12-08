@@ -21,6 +21,7 @@ frontend/           Next.js 16, React 19, TypeScript, Tailwind 4
   src/app/          strani (App Router, slovenske poti: /analiza/[id], /profil ...)
   src/components/   komponente; analysis/ = paneli strani analize, ui/ = Panel, Button, Field
   src/lib/          tipi in klici API (analysis.ts, api.ts), testi *.test.ts (Vitest)
+mcp-server/         lasten MCP strežnik (Python, uradni SDK `mcp`), kliče REST API backenda
 docs/               zasnova, uporabniške zgodbe, ADR, specifikacije
 design/             HTML koncepti zaslonov (vizualni slog)
 .claude/skills/     ponovljivi postopki za agenta
@@ -65,6 +66,9 @@ npm run test                              # Vitest
 npx tsc --noEmit                          # preverjanje tipov
 ```
 
+MCP strežnik (v `mcp-server/`): `uv sync`, `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`
+(navodila in orodja v `mcp-server/README.md`).
+
 Vse skupaj: `docker compose up -d --build` (frontend :3000, API :8989/docs).
 Brez Riot ključa: `RIOT_API_MODE=fixtures`, preizkusni igralec `Luka#EUNE` (EUNE).
 
@@ -74,6 +78,8 @@ Preden commitaš ali odpreš PR, **obvezno** poženi lint in teste dela, ki si g
 
 1. backend: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
 2. frontend: `npm run lint && npx tsc --noEmit && npm run test`
+3. mcp-server: `uv run ruff check . && uv run ruff format --check . && uv run pytest`
+   (CI ga ne poganja – lokalni zagon je obvezen). Ko spremeniš API, posodobi tudi `mcp-server/`.
 
 Če kaj pade, popravi in ponovi. Ne oddajaj z rdečimi testi in ne izklapljaj pravil linterja.
 CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
@@ -119,6 +125,9 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
 - `github` – issues, PR in pregled CI; žeton iz okoljske spremenljivke `GITHUB_PERSONAL_ACCESS_TOKEN`.
 - `playwright` – preverjanje UI v brskalniku (`http://localhost:3000`); posnetke shrani v
   `.playwright-mcp/` (v `.gitignore`), za dokumentacijo jih kopiraj v `docs/specs/NNN-*/slike/`.
+- `rift-help` – lasten MCP strežnik (`mcp-server/`): analiza tekme, načrt igre, build, raven
+  razlage. Potrebuje `RIFT_AGENT_EMAIL`, `RIFT_AGENT_PASSWORD` (račun agenta) in `RIFT_API_URL`.
+  Uporabi ga, ko moraš preveriti delovanje aplikacije z vidika uporabnika (namesto ročnih `curl`).
 
 ## Skilli (`.claude/skills/`)
 
