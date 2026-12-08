@@ -1,6 +1,6 @@
 # 002 – Prilagoditev ravni razlage (US-13)
 
-**Status:** pregledano
+**Status:** implementirano
 **Uporabniška zgodba:** US-13, F13
 **Vloga:** Igralec (prijavljen); gost vedno vidi srednjo raven
 
@@ -38,6 +38,14 @@ razumem.*
 - Gost ali neprijavljen uporabnik: raven *Srednji*, brez oznake za spremembo.
 - Stara analiza brez podatka o situacijskih predmetih: na ravni *Napreden* pogoj manjka, ostalo deluje.
 - Priporočilo z modelom (ne pravili): pogojev ni, ker model ne loči situacijskih predmetov.
+
+## Preverjanje v aplikaciji
+
+Agent je UI preveril s Playwright MCP (prijava, `/profil`, analiza `Luka#EUNE`):
+
+| Začetnik | Napreden | Izbira na profilu |
+|---|---|---|
+| ![Začetnik](slike/us13-zacetnik.png) | ![Napreden](slike/us13-napreden.png) | ![Profil](slike/us13-profil.png) |
 
 ## Izven obsega
 

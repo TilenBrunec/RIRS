@@ -125,6 +125,11 @@ o gankih nasprotnega junglerja, objektivi glede na okno moči ekipe (zgodnja/poz
 šampionov in zbranih tekem) ter pozicioniranje glede na grožnje nasprotne sestave. Načrt se
 izračuna ob zahtevi in se ne shranjuje (ADR-0009); na strani analize je panel *Načrt igre*.
 
+**Raven razlage (US-13):** prijavljen igralec na `/profil` izbere raven *Začetnik*, *Srednji*
+(privzeto) ali *Napreden* (`PATCH /auth/me` z `{"explanation_level": "beginner"}`). Priporočilo
+builda se prilagodi z `GET /analyses/{id}/recommendation?level=...`: začetnik dobi eno varianto in
+razloge brez številk, napreden vse variante, številke in pogoje za situacijske predmete.
+
 Učenje modela iz zbranih tekem (glej zbiralnik spodaj):
 
 ```bash

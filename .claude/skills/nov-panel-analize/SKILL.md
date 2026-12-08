@@ -27,6 +27,9 @@ description: Uporabi, ko dodajaš nov prikaz (panel) na stran analize /analiza/[
 5. **Test** v `frontend/src/lib/analysis.test.ts` (ali `lib/<ime>.test.ts`): pomožne funkcije in
    URL klica (`stubFetch`).
 6. **Preveri:** `npm run lint && npx tsc --noEmit && npm run test`.
+7. **Preveri v brskalniku** s Playwright MCP: `docker compose up -d --build`, prijava,
+   analiza `Luka#EUNE` (EUNE), posnetek panela v `.playwright-mcp/` in kopija v
+   `docs/specs/NNN-*/slike/`. Komponente niso pokrite z Vitest, zato je to edini preizkus UI.
 
 ## Pogoste napake
 
