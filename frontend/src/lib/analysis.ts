@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { API_URL, apiGet } from "@/lib/api";
+import type { ExplanationLevel } from "@/lib/explanation";
 
 export type AnalysisStatus =
   | "pending"
@@ -51,6 +52,8 @@ export type BuildItem = {
   reason: string;
   /** Mediana minute prvega nakupa pri tem šampionu (iz zbranih tekem); ni vedno na voljo. */
   typical_minute?: number;
+  situational?: string;
+  condition?: string;
 };
 
 export type Runes = {
@@ -68,8 +71,8 @@ export type Runes = {
 
 export type StartItems = {
   items: { id: number; name: string }[];
-  games: number;
-  wins: number;
+  games?: number;
+  wins?: number;
 };
 
 export type BuildVariant = {
@@ -91,6 +94,7 @@ export type Recommendation = {
   source: "rules" | "model";
   /** Stanje igre, ki ga je izbral igralec (neobvezno: starejše analize ga nimajo). */
   game_state?: GameState;
+  explanation_level?: ExplanationLevel;
   label: string;
   model_id: number | null;
   champion: { id: number; name: string };
@@ -236,10 +240,13 @@ export function fetchMatchup(analysisId: string, opponentId: number): Promise<Ma
 }
 
 /** Priporočilo builda, prilagojeno stanju igre, ki ga izbere igralec. */
-export function fetchRecommendation(analysisId: string, state: GameState): Promise<Recommendation> {
-  return apiGet<Recommendation>(
-    `/analyses/${encodeURIComponent(analysisId)}/recommendation?state=${encodeURIComponent(state)}`,
-  );
+export function fetchRecommendation(
+  analysisId: string,
+  state: GameState,
+  level: ExplanationLevel = "intermediate",
+): Promise<Recommendation> {
+  const query = `state=${encodeURIComponent(state)}&level=${encodeURIComponent(level)}`;
+  return apiGet<Recommendation>(`/analyses/${encodeURIComponent(analysisId)}/recommendation?${query}`);
 }
 
 export type GamePlanPhaseKey = "lane" | "mid" | "late";

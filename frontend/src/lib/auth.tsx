@@ -12,8 +12,14 @@ import {
 } from "react";
 
 import { ApiError, apiRequest } from "@/lib/api";
+import type { ExplanationLevel } from "@/lib/explanation";
 
-export type User = { id: number; email: string; role: "player" | "coach" | "admin" };
+export type User = {
+  id: number;
+  email: string;
+  role: "player" | "coach" | "admin";
+  explanation_level: ExplanationLevel;
+};
 
 type TokenResponse = { access_token: string; token_type: string; expires_in: number };
 
@@ -27,8 +33,9 @@ type AuthState = {
   /** Zahteva z dostopnim žetonom; ob poteku ga enkrat osveži in poskusi znova. */
   authRequest: <T>(
     path: string,
-    options?: { method?: "GET" | "POST" | "DELETE"; body?: unknown },
+    options?: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown },
   ) => Promise<T>;
+  setExplanationLevel: (level: ExplanationLevel) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -108,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const authRequest = useCallback(
     async <T,>(
       path: string,
-      options: { method?: "GET" | "POST" | "DELETE"; body?: unknown } = {},
+      options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {},
     ) => {
       try {
         return await apiRequest<T>(path, { ...options, token: tokenRef.current });
@@ -120,9 +127,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  const setExplanationLevel = useCallback(
+    async (level: ExplanationLevel) => {
+      setUser(
+        await authRequest<User>("/auth/me", { method: "PATCH", body: { explanation_level: level } }),
+      );
+    },
+    [authRequest],
+  );
+
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, authRequest }),
-    [user, loading, login, register, logout, authRequest],
+    () => ({ user, loading, login, register, logout, authRequest, setExplanationLevel }),
+    [user, loading, login, register, logout, authRequest, setExplanationLevel],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

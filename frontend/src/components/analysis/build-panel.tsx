@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import { Panel } from "@/components/ui/panel";
 import {
@@ -11,6 +12,8 @@ import {
   type GameState,
   type Recommendation,
 } from "@/lib/analysis";
+import { useAuth } from "@/lib/auth";
+import { levelLabel, levelOf, needsAdaptedRecommendation } from "@/lib/explanation";
 
 const SKILLS = ["Q", "W", "E", "R"] as const;
 
@@ -49,6 +52,12 @@ function Items({ variant, version }: { variant: BuildVariant; version: string })
                 {item.name}
               </span>
               <span className="text-sm text-on-surface-variant">{item.reason}</span>
+              {item.condition && (
+                <span className="mt-1 border-l-2 border-primary/60 pl-2 text-xs text-on-surface">
+                  <span className="font-label tracking-widest text-primary uppercase">Pogoj: </span>
+                  {item.condition}
+                </span>
+              )}
               {item.typical_minute !== undefined && (
                 <span className="font-mono text-xs text-muted">
                   Običajno kupljen okoli {item.typical_minute}. minute
@@ -122,10 +131,12 @@ function StartItems({ variant, version }: { variant: BuildVariant; version: stri
           </li>
         ))}
       </ul>
-      <p className="text-xs text-on-surface-variant">
-        Najpogostejši začetni nakup ({start.games} iger, {Math.round((100 * start.wins) / start.games)} %
-        zmag).
-      </p>
+      {start.games !== undefined && start.wins !== undefined && start.games > 0 && (
+        <p className="text-xs text-on-surface-variant">
+          Najpogostejši začetni nakup ({start.games} iger, {Math.round((100 * start.wins) / start.games)} %
+          zmag).
+        </p>
+      )}
     </section>
   );
 }
@@ -185,18 +196,38 @@ export function BuildPanel({
   recommendation: Recommendation | null;
   version: string;
 }) {
+  const { user } = useAuth();
+  const level = levelOf(user);
   const [selected, setSelected] = useState(0);
   const [recommendation, setRecommendation] = useState(initial);
   const [state, setState] = useState<GameState>("even");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!initial || !needsAdaptedRecommendation(level)) return;
+    let cancelled = false;
+    fetchRecommendation(analysisId, "even", level)
+      .then((result) => {
+        if (cancelled) return;
+        setRecommendation(result);
+        setState("even");
+        setSelected(0);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Priporočila ni bilo mogoče naložiti.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId, initial, level]);
+
   async function chooseState(next: GameState) {
     if (next === state || pending) return;
     setPending(true);
     setError(null);
     try {
-      setRecommendation(await fetchRecommendation(analysisId, next));
+      setRecommendation(await fetchRecommendation(analysisId, next, level));
       setState(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Priporočila ni bilo mogoče naložiti.");
@@ -220,9 +251,19 @@ export function BuildPanel({
 
   return (
     <Panel title={`Priporočilo builda · ${recommendation.champion.name}`} accent="secondary">
-      <p className="self-start rounded-sm border border-secondary/60 bg-secondary/10 px-2 py-0.5 font-label text-[11px] tracking-widest text-secondary uppercase">
-        {recommendation.label}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="rounded-sm border border-secondary/60 bg-secondary/10 px-2 py-0.5 font-label text-[11px] tracking-widest text-secondary uppercase">
+          {recommendation.label}
+        </p>
+        <p className="rounded-sm border border-outline/60 px-2 py-0.5 font-label text-[11px] tracking-widest text-on-surface-variant uppercase">
+          Raven razlage: {levelLabel(recommendation.explanation_level ?? level)}
+        </p>
+        {user && (
+          <Link href="/profil" className="text-xs text-primary underline underline-offset-2">
+            Spremeni raven
+          </Link>
+        )}
+      </div>
 
       <div className="flex flex-col gap-2">
         <SectionTitle>Kako ti gre v igri?</SectionTitle>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ExplanationLevelSettings } from "@/components/profile/explanation-level";
 import { LinkRiotAccount } from "@/components/riot/link-account";
 import { FormMessage } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
@@ -95,6 +96,8 @@ export function ProfileView() {
           />
         </Panel>
       </div>
+
+      <ExplanationLevelSettings />
     </div>
   );
 }
