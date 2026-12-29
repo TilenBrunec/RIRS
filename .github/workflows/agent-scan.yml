@@ -1,0 +1,93 @@
+name: Agent Scan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".mcp.json"
+      - ".github/mcp.json"
+      - "**/SKILL.md"
+      - ".claude/**"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "mcp-server/src/**"
+      - ".github/workflows/agent-scan.yml"
+
+concurrency:
+  group: agent-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  agent-scan:
+    name: agent-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      AGENT_SCAN_VERSION: "0.7.5"
+      NO_COLOR: "1"
+      TERM: dumb
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Preverjanje SNYK_TOKEN
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "::error::Manjka GitHub Secret SNYK_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Snyk Agent Scan (skilli in konfiguracija MCP, brez zagona strežnikov)
+        id: scan
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -o pipefail
+          targets=(.mcp.json .claude/skills)
+          [ -f .github/mcp.json ] && targets+=(.github/mcp.json)
+          echo "Cilji: ${targets[*]}"
+          uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan \
+            --ci \
+            --print-full-descriptions \
+            --ignore-failure-codes X009 \
+            "${targets[@]}" < /dev/null 2>&1 | tee agent-scan.txt
+
+      - name: Povzetek za PR
+        if: ${{ !cancelled() && hashFiles('agent-scan.txt') != '' }}
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then icon="✅"; else icon="❌"; fi
+          {
+            echo "## ${icon} Snyk Agent Scan (skilli in MCP)"
+            echo
+            echo "Pregledano: \`.mcp.json\`, \`.claude/skills/\` (SKILL.md in predloge)." \
+              "Strežniki MCP se **ne zaženejo** (privolitev je zavrnjena, X009 je zato ignoriran)."
+            echo
+            echo '<details open><summary>Izpis skenerja</summary>'
+            echo
+            echo '```text'
+            sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | tail -n 200
+            echo '```'
+            echo '</details>'
+            echo
+            echo "Zagon: $RUN_URL"
+          } > agent-scan.md
+          cat agent-scan.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Komentar k PR
+        if: ${{ !cancelled() && hashFiles('agent-scan.md') != '' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: marocchino/sticky-pull-request-comment@v4.0.2
+        with:
+          header: agent-scan
+          path: agent-scan.md
