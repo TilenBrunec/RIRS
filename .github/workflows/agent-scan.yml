@@ -50,16 +50,34 @@ jobs:
         id: scan
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          RISK_THRESHOLD: "500"
         run: |
           set -o pipefail
           targets=(.mcp.json .claude/skills)
           [ -f .github/mcp.json ] && targets+=(.github/mcp.json)
           echo "Cilji: ${targets[*]}"
-          uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan \
-            --ci \
-            --print-full-descriptions \
-            --ignore-failure-codes X009 \
-            "${targets[@]}" < /dev/null 2>&1 | tee agent-scan.txt
+          scan() { uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan "$@" "${targets[@]}" < /dev/null; }
+          scan --print-full-descriptions 2>&1 | tee agent-scan.txt
+          scan --json > agent-scan.json
+          jq -r --argjson t "$RISK_THRESHOLD" '
+            .scan_path_responses[] as $p
+            | (($p.server_risks // [])[] | {kind: "MCP", name, risk_indexes}),
+              (($p.skill_risks // [])[] | {kind: "skill", name, risk_indexes})
+            | .kind as $k | .name as $n
+            | (.risk_indexes // {}) | to_entries[]
+            | "\(if .value.score >= $t then "BLOKIRA" else "opozorilo" end)\t\($k) \($n)\t\(.key)\t\(.value.score)\t\(.value.evidence // "")"
+          ' agent-scan.json > agent-scan-risks.tsv
+          jq -r '
+            [.scan_path_responses[] | .error, (.server_risks // [])[].error, (.skill_risks // [])[].error]
+            | map(select(. != null and .is_failure == true and (.code // "") != "X009"))[]
+            | "\(.code // "-")\t\(.message // "")"
+          ' agent-scan.json > agent-scan-errors.tsv
+          echo "Tveganja:"; cat agent-scan-risks.tsv
+          echo "Napake:"; cat agent-scan-errors.tsv
+          if grep -q "^BLOKIRA" agent-scan-risks.tsv || [ -s agent-scan-errors.tsv ]; then
+            echo "::error::Snyk Agent Scan je našel tveganje z oceno >= ${RISK_THRESHOLD} ali napako."
+            exit 1
+          fi
 
       - name: Povzetek za PR
         if: ${{ !cancelled() && hashFiles('agent-scan.txt') != '' }}
@@ -72,7 +90,16 @@ jobs:
             echo "## ${icon} Snyk Agent Scan (skilli in MCP)"
             echo
             echo "Pregledano: \`.mcp.json\`, \`.claude/skills/\` (SKILL.md in predloge)." \
-              "Strežniki MCP se **ne zaženejo** (privolitev je zavrnjena, X009 je zato ignoriran)."
+              "Strežniki MCP se **ne zaženejo** (privolitev je zavrnjena, X009 je zato ignoriran)." \
+              "Job pade pri tveganju z oceno ≥ 500/1000 ali operativni napaki."
+            echo
+            if [ -s agent-scan-risks.tsv ]; then
+              echo "| Ocena | Komponenta | Tveganje | Točke | Dokaz |"
+              echo "|---|---|---|---|---|"
+              sed 's/|/\\|/g; s/\t/ | /g; s/^/| /; s/$/ |/' agent-scan-risks.tsv
+            else
+              echo "Ni najdenih tveganj."
+            fi
             echo
             echo '<details open><summary>Izpis skenerja</summary>'
             echo
