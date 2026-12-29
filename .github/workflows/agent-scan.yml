@@ -102,14 +102,16 @@ jobs:
               echo "| Ocena | Komponenta | Tveganje | Točke | Dokaz |"
               echo "|---|---|---|---|---|"
               sed 's/|/\\|/g; s/\t/ | /g; s/^/| /; s/$/ |/' agent-scan-risks.tsv
-            else
+            elif [ -s agent-scan.json ]; then
               echo "Ni najdenih tveganj."
+            else
+              echo "**Skener ni vrnil rezultata** (npr. dnevna omejitev brezplačnega Snyka, koda X007). Glej izpis."
             fi
             echo
             echo '<details open><summary>Pregledane komponente in izpis skenerja</summary>'
             echo
             echo '```text'
-            [ -f agent-scan.txt ] && sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | grep -v "Allow Agent Scan\|^Tip:\|^Review each" | tail -n 120
+            [ -f agent-scan.txt ] && sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | grep -v "Allow Agent Scan\|^Tip:\|^Review each\|Download\|^Installed" | tail -n 120
             echo '```'
             echo '</details>'
             echo
