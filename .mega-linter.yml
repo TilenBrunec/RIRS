@@ -29,7 +29,7 @@ TYPESCRIPT_ES_CONFIG_FILE: eslint.config.mjs
 TYPESCRIPT_ES_CLI_EXECUTABLE: ["/github/workspace/frontend/node_modules/.bin/eslint"]
 TYPESCRIPT_ES_ARGUMENTS: --max-warnings=0
 TYPESCRIPT_ES_PRE_COMMANDS:
-  - command: npm ci --prefix frontend --no-audit --no-fund --ignore-scripts
+  - command: npm ci --prefix frontend --include=dev --no-audit --no-fund --ignore-scripts
     cwd: workspace
     continue_if_failed: false
 
