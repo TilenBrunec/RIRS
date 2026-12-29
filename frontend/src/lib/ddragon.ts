@@ -17,7 +17,7 @@ export function useDdragonVersion(): string {
       .then((versions) => {
         if (/^\d+\.\d+\.\d+$/.test(versions[0] ?? "")) setVersion(versions[0]);
       })
-      .catch(() => {});
+      .catch(() => setVersion(FALLBACK_VERSION));
     return () => controller.abort();
   }, []);
 

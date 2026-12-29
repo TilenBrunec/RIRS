@@ -1,0 +1,13 @@
+.semgrep/
+**/node_modules/
+**/.venv/
+**/.next/
+**/coverage/
+**/htmlcov/
+**/test-results/
+**/playwright-report/
+megalinter-reports/
+backend/alembic/versions/
+backend/app/riot/fixtures/
+design/
+docs/

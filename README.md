@@ -213,8 +213,21 @@ requestu v `main` in ob vsakem pushu na `main`. Joba `lint`, `build` in `test` t
 | `test` | Backend: pytest (enotski testi in testi API na pravi bazi PostgreSQL in Redis kot servisnih vsebnikih). Frontend: Vitest. Poročila o pokritosti (`htmlcov/`, `coverage.xml`, `frontend/coverage/`) in JUnit → artefakt `coverage-reports`. Predpomnjen je uv cache. |
 | `deploy` | Okolje `production`. Sliko iz `build` objavi v GHCR in sproži Render deploy hook (`imgURL`), prebuilt frontend iz `build` naloži na Vercel (`vercel deploy --prebuilt`), nato preveri `/health` in frontend. Aplikacija se ne gradi ponovno. |
 
-Veja `main` je zaščitena: spremembe gredo prek pull requestov, joba `lint`, `build` in `test`
-morajo uspeti pred združitvijo.
+Veja `main` je zaščitena: spremembe gredo prek pull requestov, joba `lint`, `build`, `test`,
+`e2e` in `megalinter` morajo uspeti pred združitvijo.
+
+### Dodatna preverjanja ob pull requestu
+
+| Workflow | Job | Kaj naredi | Rezultat |
+|---|---|---|---|
+| [`e2e.yml`](.github/workflows/e2e.yml) | `e2e` | 5 E2E testov ([`e2e/tests/`](e2e/tests/), Playwright) nad celotnim skladom (Postgres, Redis, API, Celery, Next.js; `RIOT_API_MODE=fixtures`): registracija in prijava, povezava Riot računa, analiza tekme, igralec ni v tekmi z izbrisom, raven razlage. | komentar k PR s tabelo; ob padcu **videoposnetki** v artefaktu `e2e-videos` (povezava v komentarju) |
+| [`megalinter.yml`](.github/workflows/megalinter.yml) | `megalinter` | MegaLinter ([`.mega-linter.yml`](.mega-linter.yml)) samo nad spremenjeno kodo: Ruff ([`.ruff.toml`](.ruff.toml)), ESLint, jscpd (prag 3 %, [`.jscpd.json`](.jscpd.json)), Semgrep (varnostni nabori + [bližnjice agentov](.semgrep/agentne-bliznjice.yml)), Trivy (odvisnosti, Dockerfile). | komentar MegaLinter k PR, artefakt `megalinter-reports` |
+| [`agent-scan.yml`](.github/workflows/agent-scan.yml) | `agent-scan` | Snyk Agent Scan za `.mcp.json` in `.claude/skills/`; samo ob spremembi konfiguracije agenta, strežniki MCP se ne zaženejo. Potrebuje secret `SNYK_TOKEN`. | komentar k PR z izpisom skenerja |
+
+Lokalno: E2E `cd e2e && npx playwright test` (ob `docker compose up`), pravila Semgrep
+`semgrep --test` nad kopijo mape `.semgrep/`. Skladnost združenega PR s specifikacijami in ADR-ji
+preveri agent s skillom [`skladnost-s-specifikacijami`](.claude/skills/skladnost-s-specifikacijami/SKILL.md)
+(primer: [`docs/pregledi/skladnost-pr-8.md`](docs/pregledi/skladnost-pr-8.md)).
 
 ### Nastavitev namestitve
 
