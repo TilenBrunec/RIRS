@@ -17,10 +17,11 @@ ENV NODE_ENV=production
 
 COPY --from=build /app/package.json /app/package-lock.json ./
 RUN npm ci --omit=dev
-COPY --from=build /app/.next ./.next
+COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build /app/public ./public
 # Nastavitve (npr. dovoljeni viri slik) potrebuje tudi "next start".
 COPY --from=build /app/next.config.ts ./
 
+USER node
 EXPOSE 3000
 CMD ["npm", "start"]

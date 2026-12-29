@@ -1,0 +1,29 @@
+{
+  "threshold": 3,
+  "minLines": 8,
+  "minTokens": 70,
+  "reporters": ["console", "markdown"],
+  "output": "megalinter-reports/jscpd",
+  "format": ["python", "typescript", "tsx", "javascript"],
+  "gitignore": true,
+  "absolute": false,
+  "ignore": [
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/.next/**",
+    "**/.vercel/**",
+    "**/coverage/**",
+    "**/htmlcov/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "**/megalinter-reports/**",
+    "**/__pycache__/**",
+    "**/*.lock",
+    "**/package-lock.json",
+    "**/next-env.d.ts",
+    "backend/alembic/versions/**",
+    "backend/app/riot/fixtures/**",
+    "design/**",
+    "docs/**"
+  ]
+}

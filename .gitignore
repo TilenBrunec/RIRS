@@ -61,3 +61,6 @@ backend/htmlcov/
 
 # Playwright MCP (posnetki in dnevniki)
 .playwright-mcp/
+
+# MegaLinter
+megalinter-reports/

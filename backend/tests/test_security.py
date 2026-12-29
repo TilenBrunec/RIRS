@@ -64,7 +64,7 @@ def test_zeton_z_drugo_skrivnostjo_ni_veljaven():
 
 
 def test_zeton_brez_podpisa_ni_veljaven():
-    token = jwt.encode({"sub": "42", "type": "access"}, key=None, algorithm="none")
+    token = jwt.encode({"sub": "42", "type": "access"}, key=None, algorithm="none")  # nosemgrep
 
     with pytest.raises(InvalidTokenError):
         decode_token(token, "access", settings())

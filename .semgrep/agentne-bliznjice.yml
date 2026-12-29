@@ -1,0 +1,114 @@
+rules:
+  - id: python-pogoltnjena-izjema
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Izjema je pogoltnjena (except ...: pass/continue). Obravnavaj napako, jo zapiši v dnevnik
+      ali jo posreduj naprej; tiha izjema skrije napako.
+    metadata:
+      category: agentne-bliznjice
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except:
+              pass
+      - pattern: |
+          try:
+              ...
+          except $E:
+              pass
+      - pattern: |
+          try:
+              ...
+          except $E as $V:
+              pass
+      - pattern: |
+          try:
+              ...
+          except $E:
+              continue
+
+  - id: python-nedokoncana-implementacija
+    languages: [python]
+    severity: ERROR
+    message: >-
+      raise NotImplementedError izven abstraktne metode pomeni nedokončano implementacijo.
+      Dokončaj funkcijo ali uporabi abc.abstractmethod / typing.Protocol.
+    metadata:
+      category: agentne-bliznjice
+    patterns:
+      - pattern-either:
+          - pattern: raise NotImplementedError
+          - pattern: raise NotImplementedError(...)
+      - pattern-not-inside: |
+          @abstractmethod
+          def $F(...):
+              ...
+      - pattern-not-inside: |
+          @abc.abstractmethod
+          def $F(...):
+              ...
+
+  - id: python-preskocen-test
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Test je brezpogojno preskočen. Popravi test ali uporabi pytest.mark.skipif z jasnim pogojem.
+    metadata:
+      category: agentne-bliznjice
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @pytest.mark.skip
+              def $T(...):
+                  ...
+          - pattern: |
+              @pytest.mark.skip(...)
+              def $T(...):
+                  ...
+          - pattern: |
+              @pytest.mark.xfail
+              def $T(...):
+                  ...
+          - pattern: |
+              def $T(...):
+                  ...
+                  pytest.skip(...)
+                  ...
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^test_
+
+  - id: ts-prazen-catch
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Prazen catch pogoltne napako. Prikaži jo uporabniku, zapiši ali posreduj naprej.
+    metadata:
+      category: agentne-bliznjice
+    pattern-either:
+      - pattern: |
+          try { ... } catch ($E) {}
+      - pattern: |
+          try { ... } catch {}
+      - pattern: $P.catch(() => {})
+      - pattern: $P.catch(($E) => {})
+
+  - id: ts-izoliran-ali-preskocen-test
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      test.only / test.skip (ali it/describe) izloči ali preskoči teste. Odstrani pred oddajo.
+    metadata:
+      category: agentne-bliznjice
+    patterns:
+      - pattern-either:
+          - pattern: $T.$M(...)
+          - pattern: $T.describe.$M(...)
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^(test|it|describe)$
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(only|skip|fixme)$
