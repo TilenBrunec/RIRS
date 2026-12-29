@@ -1,0 +1,75 @@
+# MegaLinter (https://megalinter.io): kakovost kode, podvajanje, varnost kode in odvisnosti.
+# Zažene se ob pull requestu v main (.github/workflows/megalinter.yml).
+
+APPLY_FIXES: none
+DEFAULT_BRANCH: main
+VALIDATE_ALL_CODEBASE: false
+PRINT_ALPACA: false
+SHOW_ELAPSED_TIME: true
+FLAVOR_SUGGESTIONS: false
+FAIL_IF_MISSING_LINTER_IN_FLAVOR: true
+
+ENABLE_LINTERS:
+  - PYTHON_RUFF
+  - TYPESCRIPT_ES
+  - COPYPASTE_JSCPD
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+
+FILTER_REGEX_EXCLUDE: (\.semgrep/|node_modules/|\.venv/|\.next/|backend/alembic/versions/|backend/app/riot/fixtures/|design/|megalinter-reports/)
+
+# Backend in MCP strežnik: Ruff s strožjimi pravili (.ruff.toml v korenu).
+PYTHON_RUFF_CONFIG_FILE: .ruff.toml
+
+# Frontend: ESLint in vtičniki iz frontend/node_modules (eslint-config-next).
+TYPESCRIPT_ES_FILE_EXTENSIONS: [".ts", ".tsx"]
+TYPESCRIPT_ES_FILTER_REGEX_INCLUDE: (frontend/src/)
+TYPESCRIPT_ES_RULES_PATH: frontend
+TYPESCRIPT_ES_CONFIG_FILE: eslint.config.mjs
+TYPESCRIPT_ES_CLI_EXECUTABLE: ["frontend/node_modules/.bin/eslint"]
+TYPESCRIPT_ES_ARGUMENTS: --max-warnings=0
+TYPESCRIPT_ES_PRE_COMMANDS:
+  - command: npm ci --prefix frontend --no-audit --no-fund --ignore-scripts
+    cwd: workspace
+    continue_if_failed: false
+
+# Podvojena koda: nastavitve in prag (3 %) v .jscpd.json.
+COPYPASTE_JSCPD_CONFIG_FILE: .jscpd.json
+
+# Varnost kode: varnostni nabori za Python/FastAPI, TypeScript/React/Next.js, Docker, Actions
+# in lastna pravila za bližnjice agentov. Ob PR se javijo samo nove najdbe (baseline v workflowu).
+REPOSITORY_SEMGREP_RULESETS:
+  - p/python
+  - p/typescript
+  - p/react
+  - p/nextjs
+  - p/jwt
+  - p/sql-injection
+  - p/secrets
+  - p/dockerfile
+  - p/github-actions
+  - .semgrep/agentne-bliznjice.yml
+REPOSITORY_SEMGREP_ARGUMENTS:
+  - --metrics=off
+  - --exclude-rule
+  - python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
+  - --exclude-rule
+  - yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
+
+# Ranljivosti v odvisnostih (uv.lock, package-lock.json) in napačne nastavitve (Dockerfile).
+REPOSITORY_TRIVY_ARGUMENTS:
+  - --severity
+  - HIGH,CRITICAL
+  - --ignore-unfixed
+  - --skip-dirs
+  - "**/node_modules"
+  - --skip-dirs
+  - "**/.venv"
+
+GITHUB_COMMENT_REPORTER: true
+GITHUB_STATUS_REPORTER: false
+TEXT_REPORTER: true
+SARIF_REPORTER: true
+UPDATED_SOURCES_REPORTER: false
+REPOSITORY_SEMGREP_UNSECURED_ENV_VARIABLES:
+  - SEMGREP_BASELINE_COMMIT
