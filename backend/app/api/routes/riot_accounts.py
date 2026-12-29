@@ -14,6 +14,7 @@ from app.models.riot_account import RiotAccount
 from app.models.riot_verification import RiotVerification
 from app.models.user import User
 from app.riot.client import RiotClient
+from app.riot.demo_client import DemoRiotClient
 from app.riot.errors import RiotApiError, RiotNotFoundError
 from app.riot.fixture_client import FixtureRiotClient
 from app.riot.platforms import PLATFORM_LABELS
@@ -133,9 +134,10 @@ def simulate_icon_change(
 ) -> Response:
     """Samo v načinu fixtures: "nastavi" zahtevano ikono, da je verifikacijo mogoče preizkusiti."""
     verification = _own_verification(db, verification_id, user)
-    if not isinstance(riot, FixtureRiotClient):
+    fixtures = fixture_client_of(riot)
+    if fixtures is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Simulacija ni na voljo.")
-    riot.set_profile_icon(verification.puuid, verification.icon_id)
+    fixtures.set_profile_icon(verification.puuid, verification.icon_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -148,6 +150,11 @@ def my_accounts(user: CurrentUser, db: DbSession) -> list[RiotAccount]:
         .order_by(RiotAccount.verified_at)
     )
     return list(db.scalars(query))
+
+
+def fixture_client_of(riot: RiotClient) -> FixtureRiotClient | None:
+    inner = riot.inner if isinstance(riot, DemoRiotClient) else riot
+    return inner if isinstance(inner, FixtureRiotClient) else None
 
 
 def _ensure_linkable(account: RiotAccount | None, user: User) -> None:
@@ -170,5 +177,5 @@ def _own_verification(db: Session, verification_id: int, user: User) -> RiotVeri
 
 def _verification_out(verification: RiotVerification, riot: RiotClient) -> VerificationOut:
     out = VerificationOut.model_validate(verification)
-    out.simulation_available = isinstance(riot, FixtureRiotClient)
+    out.simulation_available = fixture_client_of(riot) is not None
     return out
