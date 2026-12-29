@@ -42,7 +42,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://rift:rift-e2e-geslo@127.0.0.1:5432/rift_help_e2e
       REDIS_URL: redis://127.0.0.1:6379/0
-      JWT_SECRET: e2e-samo-za-ci-${{ github.run_id }}
+      JWT_SECRET: e2e-skrivnost-samo-za-ci-zagon-${{ github.run_id }}-${{ github.run_attempt }}
       RIOT_API_MODE: fixtures
       IP_LIMITS_ENABLED: "false"
       CORS_ORIGINS: '["http://localhost:3000"]'
