@@ -134,6 +134,8 @@ GuestLimit = Annotated[GuestLimiter, Depends(get_guest_limiter)]
 
 def get_ip_limiter() -> IpRateLimiter | None:
     """Omejevalnik zahtev po IP (None brez Redis, npr. lokalni razvoj brez REDIS_URL)."""
+    if not get_settings().ip_limits_enabled:
+        return None
     redis = _shared_redis()
     return IpRateLimiter(redis) if redis is not None else None
 

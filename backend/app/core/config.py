@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     # "none", kadar sta frontend in API na različnih domenah (npr. Vercel + Render);
     # brskalnik takrat zahteva tudi cookie_secure=True.
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    ip_limits_enabled: bool = True
 
     # Zbiralnik tekem (US-07): challenger igralci ene platforme, omejeno na zagon, da en
     # zagon z razvojnim ključem (100 klicev / 2 min) traja nekaj minut, ne ur.
