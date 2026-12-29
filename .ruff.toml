@@ -1,0 +1,38 @@
+line-length = 100
+target-version = "py312"
+extend-exclude = ["backend/alembic/versions"]
+
+[lint]
+select = [
+  "E", "F", "I", "B", "UP", "SIM",
+  "BLE",
+  "S110", "S112",
+  "C90",
+  "PIE",
+  "RET",
+  "ARG",
+  "PLR0911", "PLR0912", "PLR0913", "PLR0915",
+  "PLW0120",
+  "T20",
+]
+ignore = ["RET504", "PLR0913", "ARG002", "ARG005"]
+
+[lint.mccabe]
+max-complexity = 15
+
+[lint.pylint]
+max-branches = 15
+max-returns = 8
+max-statements = 60
+
+[lint.isort]
+known-third-party = ["alembic"]
+known-first-party = ["app", "rift_mcp"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["ARG", "PLR"]
+"mcp-server/src/rift_mcp/resources.py" = ["E501"]
+"backend/app/**/__main__.py" = ["T20"]
+"backend/app/demo.py" = ["T20"]
+"backend/app/core/make_admin.py" = ["T20"]
+"backend/app/recommend/precompute.py" = ["T20"]

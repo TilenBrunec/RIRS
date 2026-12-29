@@ -8,6 +8,7 @@ prepozno), API stanje vseeno prebere ob naslednjem izteku čakanja.
 
 import time
 import uuid
+from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 from redis import Redis
@@ -34,14 +35,16 @@ class RedisProgressNotifier:
         self._redis.publish(channel(analysis_id), "changed")
 
 
-class ProgressWaiter:
+class ProgressWaiter(ABC):
     """Čaka na obvestilo za eno analizo (ali na iztek časa). Uporablja ga SSE tok."""
 
-    def wait(self, timeout: float) -> None:  # pragma: no cover - vmesnik
+    @abstractmethod
+    def wait(self, timeout: float) -> None:
         raise NotImplementedError
 
+    @abstractmethod
     def close(self) -> None:
-        pass
+        raise NotImplementedError
 
 
 class RedisProgressWaiter(ProgressWaiter):
@@ -62,3 +65,6 @@ class PollingProgressWaiter(ProgressWaiter):
 
     def wait(self, timeout: float) -> None:
         time.sleep(timeout)
+
+    def close(self) -> None:
+        return None
