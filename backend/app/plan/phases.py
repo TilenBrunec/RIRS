@@ -344,3 +344,10 @@ def build_game_plan(
             for key, label, minutes in PHASES
         ],
     }
+
+
+def safe_team_window(*args: object) -> object:
+    try:
+        return team_window(*args)
+    except Exception:
+        pass

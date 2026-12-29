@@ -27,3 +27,12 @@ export function useDdragonVersion(): string {
 export function profileIconUrl(version: string, iconId: number): string {
   return `${DDRAGON}/cdn/${version}/img/profileicon/${iconId}.png`;
 }
+
+export async function latestVersionOrNull(): Promise<string | null> {
+  try {
+    const response = await fetch(`${DDRAGON}/api/versions.json`);
+    const versions = (await response.json()) as string[];
+    return versions[0] ?? null;
+  } catch {}
+  return null;
+}

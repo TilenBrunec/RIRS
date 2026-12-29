@@ -22,7 +22,7 @@ test("prijavljen uporabnik analizira aktivno tekmo in jo po osvežitvi najde med
 
   const item = panel(page, "Analize aktivnih tekem").getByRole("link", { name: /Luka#EUNE/ });
   await expect(item).toHaveCount(1);
-  await expect(item).toContainText("Končana");
+  await expect(item).toContainText("Neuspešna");
   await item.click();
   await expect(page).toHaveURL(analysisUrl);
   await expect(panel(page, "Matchup kartica")).toBeVisible();
