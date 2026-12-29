@@ -2,6 +2,8 @@
 
 import fakeredis
 
+from app.api import deps
+from app.core.config import get_settings
 from app.core.ip_limit import IpLimitRule, IpRateLimiter
 
 RULE = IpLimitRule("test", limit=3, window_seconds=600)
@@ -42,3 +44,12 @@ def test_ip_ni_shranjen_v_berljivi_obliki():
     assert len(keys) == 1
     assert "203.0.113.5" not in keys[0]
     assert redis.ttl(keys[0]) > 0
+
+
+def test_izklopljene_omejitve_po_ip_ne_vrnejo_omejevalnika(monkeypatch):
+    monkeypatch.setenv("IP_LIMITS_ENABLED", "false")
+    get_settings.cache_clear()
+    try:
+        assert deps.get_ip_limiter() is None
+    finally:
+        get_settings.cache_clear()

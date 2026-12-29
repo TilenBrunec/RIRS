@@ -1,0 +1,145 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rift
+          POSTGRES_PASSWORD: rift-e2e-geslo
+          POSTGRES_DB: rift_help_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rift -d rift_help_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://rift:rift-e2e-geslo@127.0.0.1:5432/rift_help_e2e
+      REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_SECRET: e2e-skrivnost-samo-za-ci-zagon-${{ github.run_id }}-${{ github.run_attempt }}
+      RIOT_API_MODE: fixtures
+      IP_LIMITS_ENABLED: "false"
+      CORS_ORIGINS: '["http://localhost:3000"]'
+      NEXT_PUBLIC_API_URL: http://localhost:8989
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Backend – migracije in podatki Data Dragon
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run python -m app.ddragon
+
+      - name: Backend – zagon API in delavca Celery
+        working-directory: backend
+        run: |
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8989 > "$RUNNER_TEMP/api.log" 2>&1 &
+          nohup uv run celery -A app.worker worker --pool=solo --loglevel=info > "$RUNNER_TEMP/worker.log" 2>&1 &
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Frontend – gradnja in zagon
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npm run start -- --port 3000 > "$RUNNER_TEMP/frontend.log" 2>&1 &
+
+      - name: Playwright – namestitev
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run typecheck
+
+      - name: Čakanje na API in frontend
+        run: |
+          for url in http://127.0.0.1:8989/health http://127.0.0.1:3000; do
+            for i in $(seq 1 60); do
+              curl -fsS -o /dev/null "$url" && { echo "$url dosegljiv"; break; }
+              [ "$i" = 60 ] && { echo "$url ni dosegljiv"; exit 1; }
+              sleep 2
+            done
+          done
+
+      - name: E2E testi
+        id: e2e
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Artefakt – videoposnetki neuspešnih testov
+        id: videos
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-videos
+          path: e2e/test-results/**/*.webm
+          retention-days: 14
+
+      - name: Artefakt – poročilo in sledi
+        id: report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            ${{ runner.temp }}/*.log
+          retention-days: 14
+
+      - name: Povzetek za PR
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        env:
+          VIDEO_ARTIFACT_URL: ${{ steps.videos.outputs.artifact-url }}
+          REPORT_ARTIFACT_URL: ${{ steps.report.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/pr-comment.mjs test-results/results.json pr-comment.md
+          cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Komentar k PR
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: marocchino/sticky-pull-request-comment@v4.0.2
+        with:
+          header: e2e
+          path: e2e/pr-comment.md
