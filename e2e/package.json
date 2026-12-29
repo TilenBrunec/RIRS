@@ -1,0 +1,16 @@
+{
+  "name": "rift-help-e2e",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
+  },
+  "private": true,
+  "type": "module"
+}
