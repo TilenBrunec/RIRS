@@ -1,0 +1,127 @@
+name: Agent Scan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".mcp.json"
+      - ".github/mcp.json"
+      - "**/SKILL.md"
+      - ".claude/**"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "mcp-server/src/**"
+      - ".github/workflows/agent-scan.yml"
+
+concurrency:
+  group: agent-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  agent-scan:
+    name: agent-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      AGENT_SCAN_VERSION: "0.7.5"
+      NO_COLOR: "1"
+      TERM: dumb
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Preverjanje SNYK_TOKEN
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "::error::Manjka GitHub Secret SNYK_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Snyk Agent Scan (skilli in konfiguracija MCP, brez zagona strežnikov)
+        id: scan
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          RISK_THRESHOLD: "500"
+        run: |
+          set -o pipefail
+          targets=(.mcp.json .claude/skills)
+          [ -f .github/mcp.json ] && targets+=(.github/mcp.json)
+          echo "Cilji: ${targets[*]}"
+          uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan --json "${targets[@]}" \
+            < /dev/null > agent-scan.json 2> agent-scan.txt || { cat agent-scan.txt; exit 1; }
+          jq -r '
+            .scan_path_responses[]
+            | "\(.path)",
+              ((.server_risks // [])[] | "  MCP \(.name): \((.entities // []) | length) entitet\(if .error then " – " + (.error.message // "") else "" end)"),
+              ((.skill_risks // [])[] | "  skill \(.name): \([(.files // [])[].name] | join(", "))")
+          ' agent-scan.json | tee -a agent-scan.txt
+          jq -r --argjson t "$RISK_THRESHOLD" '
+            .scan_path_responses[] as $p
+            | (($p.server_risks // [])[] | {kind: "MCP", name, risk_indexes}),
+              (($p.skill_risks // [])[] | {kind: "skill", name, risk_indexes})
+            | .kind as $k | .name as $n
+            | (.risk_indexes // {}) | to_entries[]
+            | "\(if .value.score >= $t then "BLOKIRA" else "opozorilo" end)\t\($k) \($n)\t\(.key)\t\(.value.score)\t\(.value.evidence // "")"
+          ' agent-scan.json > agent-scan-risks.tsv
+          jq -r '
+            [.scan_path_responses[] | .error, (.server_risks // [])[].error, (.skill_risks // [])[].error]
+            | map(select(. != null and .is_failure == true and (.code // "") != "X009"))[]
+            | "\(.code // "-")\t\(.message // "")"
+          ' agent-scan.json > agent-scan-errors.tsv
+          echo "Tveganja:"; cat agent-scan-risks.tsv
+          echo "Napake:"; cat agent-scan-errors.tsv
+          if grep -q "^BLOKIRA" agent-scan-risks.tsv || [ -s agent-scan-errors.tsv ]; then
+            echo "::error::Snyk Agent Scan je našel tveganje z oceno >= ${RISK_THRESHOLD} ali napako."
+            exit 1
+          fi
+
+      - name: Povzetek za PR
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then icon="✅"; else icon="❌"; fi
+          {
+            echo "## ${icon} Snyk Agent Scan (skilli in MCP)"
+            echo
+            echo "Pregledano: \`.mcp.json\`, \`.claude/skills/\` (SKILL.md in predloge)." \
+              "Strežniki MCP se **ne zaženejo** (privolitev je zavrnjena, X009 je zato ignoriran)." \
+              "Job pade pri tveganju z oceno ≥ 500/1000 ali operativni napaki."
+            echo
+            if [ -s agent-scan-risks.tsv ]; then
+              echo "| Ocena | Komponenta | Tveganje | Točke | Dokaz |"
+              echo "|---|---|---|---|---|"
+              sed 's/|/\\|/g; s/\t/ | /g; s/^/| /; s/$/ |/' agent-scan-risks.tsv
+            elif [ -s agent-scan.json ]; then
+              echo "Ni najdenih tveganj."
+            else
+              echo "**Skener ni vrnil rezultata** (npr. dnevna omejitev brezplačnega Snyka, koda X007). Glej izpis."
+            fi
+            echo
+            echo '<details open><summary>Pregledane komponente in izpis skenerja</summary>'
+            echo
+            echo '```text'
+            [ -f agent-scan.txt ] && sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | grep -v "Allow Agent Scan\|^Tip:\|^Review each\|Download\|^Installed" | tail -n 120
+            echo '```'
+            echo '</details>'
+            echo
+            echo "Zagon: $RUN_URL"
+          } > agent-scan.md
+          cat agent-scan.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Komentar k PR
+        if: ${{ !cancelled() && hashFiles('agent-scan.md') != '' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: marocchino/sticky-pull-request-comment@v4.0.2
+        with:
+          header: agent-scan
+          path: agent-scan.md
