@@ -45,6 +45,10 @@ class DemoRiotClient:
         self._inner = inner
         self._delay_s = delay_s
 
+    @property
+    def inner(self) -> RiotClient:
+        return self._inner
+
     def get_account(self, game_name: str, tag_line: str, platform: str) -> Account:
         if is_demo_riot_id(game_name, tag_line):
             return Account(
