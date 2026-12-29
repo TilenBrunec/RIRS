@@ -56,9 +56,14 @@ jobs:
           targets=(.mcp.json .claude/skills)
           [ -f .github/mcp.json ] && targets+=(.github/mcp.json)
           echo "Cilji: ${targets[*]}"
-          scan() { uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan "$@" "${targets[@]}" < /dev/null; }
-          scan --print-full-descriptions 2>&1 | tee agent-scan.txt
-          scan --json > agent-scan.json
+          uvx "snyk-agent-scan@${AGENT_SCAN_VERSION}" scan --json "${targets[@]}" \
+            < /dev/null > agent-scan.json 2> agent-scan.txt || { cat agent-scan.txt; exit 1; }
+          jq -r '
+            .scan_path_responses[]
+            | "\(.path)",
+              ((.server_risks // [])[] | "  MCP \(.name): \((.entities // []) | length) entitet\(if .error then " – " + (.error.message // "") else "" end)"),
+              ((.skill_risks // [])[] | "  skill \(.name): \([(.files // [])[].name] | join(", "))")
+          ' agent-scan.json | tee -a agent-scan.txt
           jq -r --argjson t "$RISK_THRESHOLD" '
             .scan_path_responses[] as $p
             | (($p.server_risks // [])[] | {kind: "MCP", name, risk_indexes}),
@@ -80,7 +85,7 @@ jobs:
           fi
 
       - name: Povzetek za PR
-        if: ${{ !cancelled() && hashFiles('agent-scan.txt') != '' }}
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
         env:
           OUTCOME: ${{ steps.scan.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -101,10 +106,10 @@ jobs:
               echo "Ni najdenih tveganj."
             fi
             echo
-            echo '<details open><summary>Izpis skenerja</summary>'
+            echo '<details open><summary>Pregledane komponente in izpis skenerja</summary>'
             echo
             echo '```text'
-            sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | tail -n 200
+            [ -f agent-scan.txt ] && sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' agent-scan.txt | grep -v "Allow Agent Scan\|^Tip:\|^Review each" | tail -n 120
             echo '```'
             echo '</details>'
             echo
