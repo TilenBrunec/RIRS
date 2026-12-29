@@ -26,7 +26,7 @@ TYPESCRIPT_ES_FILE_EXTENSIONS: [".ts", ".tsx"]
 TYPESCRIPT_ES_FILTER_REGEX_INCLUDE: (frontend/src/)
 TYPESCRIPT_ES_RULES_PATH: frontend
 TYPESCRIPT_ES_CONFIG_FILE: eslint.config.mjs
-TYPESCRIPT_ES_CLI_EXECUTABLE: ["frontend/node_modules/.bin/eslint"]
+TYPESCRIPT_ES_CLI_EXECUTABLE: ["/github/workspace/frontend/node_modules/.bin/eslint"]
 TYPESCRIPT_ES_ARGUMENTS: --max-warnings=0
 TYPESCRIPT_ES_PRE_COMMANDS:
   - command: npm ci --prefix frontend --no-audit --no-fund --ignore-scripts
@@ -69,7 +69,7 @@ REPOSITORY_TRIVY_ARGUMENTS:
 GITHUB_COMMENT_REPORTER: true
 GITHUB_STATUS_REPORTER: false
 TEXT_REPORTER: true
-SARIF_REPORTER: true
+SARIF_REPORTER: false
 UPDATED_SOURCES_REPORTER: false
 REPOSITORY_SEMGREP_UNSECURED_ENV_VARIABLES:
   - SEMGREP_BASELINE_COMMIT
