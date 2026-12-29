@@ -22,6 +22,7 @@ frontend/           Next.js 16, React 19, TypeScript, Tailwind 4
   src/components/   komponente; analysis/ = paneli strani analize, ui/ = Panel, Button, Field
   src/lib/          tipi in klici API (analysis.ts, api.ts), testi *.test.ts (Vitest)
 mcp-server/         lasten MCP strežnik (Python, uradni SDK `mcp`), kliče REST API backenda
+e2e/                E2E testi (Playwright) glavnih uporabniških tokov
 docs/               zasnova, uporabniške zgodbe, ADR, specifikacije
 design/             HTML koncepti zaslonov (vizualni slog)
 .claude/skills/     ponovljivi postopki za agenta
@@ -69,6 +70,8 @@ npx tsc --noEmit                          # preverjanje tipov
 MCP strežnik (v `mcp-server/`): `uv sync`, `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`
 (navodila in orodja v `mcp-server/README.md`).
 
+E2E (v `e2e/`, ob tekočem skladu): `npm ci && npx playwright install chromium && npx playwright test`.
+
 Vse skupaj: `docker compose up -d --build` (frontend :3000, API :8989/docs).
 Brez Riot ključa: `RIOT_API_MODE=fixtures`, preizkusni igralec `Luka#EUNE` (EUNE).
 
@@ -82,7 +85,9 @@ Preden commitaš ali odpreš PR, **obvezno** poženi lint in teste dela, ki si g
    (CI ga ne poganja – lokalni zagon je obvezen). Ko spremeniš API, posodobi tudi `mcp-server/`.
 
 Če kaj pade, popravi in ponovi. Ne oddajaj z rdečimi testi in ne izklapljaj pravil linterja.
-CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
+CI (`ci-cd.yml`) poganja iste ukaze, ob PR še `e2e.yml` in `megalinter.yml` (Ruff `.ruff.toml`,
+ESLint, jscpd, Semgrep `.semgrep/`, Trivy); vsi so obvezni za `main`. Bližnjic (`except: pass`,
+prazen `catch`, `NotImplementedError`, `test.only`/`skip`) ne uporabljaj, Semgrep jih zavrne.
 
 ## Konvencije
 
@@ -135,3 +140,5 @@ CI (`.github/workflows/ci-cd.yml`) poganja iste ukaze; `main` je zaščiten.
 - `nova-api-koncna-tocka` – nova končna točka FastAPI s testi.
 - `nov-panel-analize` – nov panel na strani analize (tip, klic API, komponenta, test).
 - `pisanje-adr` – nov ADR po predlogi.
+- `skladnost-s-specifikacijami` – po združitvi PR primerja spremembe s spec in ADR (poročilo v
+  `docs/pregledi/`).
