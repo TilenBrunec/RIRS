@@ -84,6 +84,16 @@ SHARD_NAMES = {
 }
 
 
+def _page_perks(page: dict[str, Any]) -> set[int]:
+    return {
+        page["primary_style"],
+        page["keystone"],
+        page["secondary_style"],
+        *page["primary_perks"],
+        *page["secondary_perks"],
+    }
+
+
 def _with_precomputed(session: Session, champion_id: int, stats: BuildStats) -> BuildStats:
     """Doda rune, čase nakupov in začetne predmete iz champion_build_stats (če so)."""
     row = session.get(ChampionBuildStat, champion_id)
@@ -96,21 +106,20 @@ def _with_precomputed(session: Session, champion_id: int, stats: BuildStats) -> 
     names = {r.id: r.name for r in session.scalars(select(Rune).where(Rune.id.in_(perk_ids)))}
     pages = []
     for page in row.rune_pages:
-        try:
-            pages.append(
-                {
-                    "primary_tree": names[page["primary_style"]],
-                    "keystone": names[page["keystone"]],
-                    "secondary_tree": names[page["secondary_style"]],
-                    "primary_perks": [names[i] for i in page["primary_perks"]],
-                    "secondary_perks": [names[i] for i in page["secondary_perks"]],
-                    "shards": [SHARD_NAMES.get(i, str(i)) for i in page["shards"]],
-                    "games": page["games"],
-                    "wins": page["wins"],
-                }
-            )
-        except KeyError:
-            continue  # runa še ni uvožena (stara baza): stran se preskoči
+        if not _page_perks(page) <= names.keys():
+            continue
+        pages.append(
+            {
+                "primary_tree": names[page["primary_style"]],
+                "keystone": names[page["keystone"]],
+                "secondary_tree": names[page["secondary_style"]],
+                "primary_perks": [names[i] for i in page["primary_perks"]],
+                "secondary_perks": [names[i] for i in page["secondary_perks"]],
+                "shards": [SHARD_NAMES.get(i, str(i)) for i in page["shards"]],
+                "games": page["games"],
+                "wins": page["wins"],
+            }
+        )
     start = None
     if row.start_items:
         ids = row.start_items["items"]
